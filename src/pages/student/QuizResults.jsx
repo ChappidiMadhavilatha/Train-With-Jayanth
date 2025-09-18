@@ -20,13 +20,14 @@ import {
 import {
   CheckCircleOutlined,
   CloseCircleOutlined,
-  ClockCircleOutlined,
   TrophyOutlined,
   ArrowLeftOutlined
 } from '@ant-design/icons';
 
+import theme from '../../styles/theme.js';
+
 const { Title, Text } = Typography;
-const BRAND_COLOR = '#0067b8';
+const BRAND_COLOR = theme.colors.brand.DEFAULT;
 
 export default function QuizResults() {
   const { id } = useParams();
@@ -37,32 +38,29 @@ export default function QuizResults() {
   const [attempt, setAttempt] = useState(null);
 
   useEffect(() => {
-    fetchQuizAndAttempt();
-  }, [id]);
-
-  const fetchQuizAndAttempt = async () => {
-    try {
-      // Fetch quiz
+    const fetchQuizAndAttempt = async () => {
       const quizRef = doc(db, 'quizzes', id);
       const quizSnap = await getDoc(quizRef);
       if (!quizSnap.exists()) {
-        navigate('/student/quizzes');
+        setLoading(false);
         return;
       }
       setQuiz(quizSnap.data());
-
-      // Fetch attempt
-      const attemptRef = doc(db, 'quiz_submissions', `${id}_${currentUser.uid}`);
-      const attemptSnap = await getDoc(attemptRef);
-      if (!attemptSnap.exists()) {
-        navigate('/student/quizzes');
-        return;
+      const submissionRef = doc(db, 'quiz_submissions', `${id}_${currentUser.uid}`);
+      const submissionSnap = await getDoc(submissionRef);
+      if (submissionSnap.exists()) {
+        setAttempt(submissionSnap.data());
       }
-      setAttempt(attemptSnap.data());
-    } catch (error) {
-      console.error('Error fetching quiz results:', error);
-    } finally {
       setLoading(false);
+    };
+    fetchQuizAndAttempt();
+  }, [id, currentUser.uid]);
+
+  const handleBack = () => {
+    if (quiz && quiz.language) {
+      navigate(`/student/quizzes/${quiz.language}`);
+    } else {
+      navigate('/student/quizzes');
     }
   };
 
@@ -73,69 +71,97 @@ export default function QuizResults() {
   };
 
   if (loading) {
+    return <Spin />;
+  }
+
+  if (!quiz || !attempt) {
     return (
-      <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh' }}>
-        <Spin size="large" />
+      <div style={{ maxWidth: 800, margin: '40px auto', padding: '0 20px' }}>
+        <Result
+          status="error"
+          title="Quiz Results Not Found"
+          subTitle="We couldn't find your quiz results. This might be because the quiz was not properly submitted."
+          extra={[
+            <Button type="primary" key="back" onClick={handleBack}>
+              Back to Levels
+            </Button>
+          ]}
+        />
       </div>
     );
   }
 
-  if (!quiz || !attempt) {
-    return null;
-  }
-
   return (
-    <div style={{ maxWidth: 800, margin: '40px auto', padding: '0 20px' }}>
-      <Button 
-        icon={<ArrowLeftOutlined />} 
-        onClick={() => navigate('/student/quizzes')}
-        style={{ marginBottom: 24 }}
-      >
-        Back to Quizzes
-      </Button>
-
+    <div style={{ maxWidth: 800, margin: '40px auto', marginTop:'5px',padding: '0 20px' }}>
+      <div style={{ display: 'flex', gap: 12,marginLeft:-200, justifyContent: 'flex-start' }}>
+        <Button  icon={<ArrowLeftOutlined />} onClick={handleBack}
+        type="primary"
+        style={{ background: BRAND_COLOR, borderColor: BRAND_COLOR }}
+        >
+          Back to Levels
+        </Button>
+        <Button
+          type="primary"
+          onClick={() => navigate(`/student/take-quiz/${id}`)}
+          style={{ background: BRAND_COLOR, borderColor: BRAND_COLOR }}
+        >
+          Retake Quiz
+        </Button>
+      </div>
       <Result
-        icon={attempt.score >= (quiz.passingScore || 70) ? <TrophyOutlined style={{ color: '#52c41a' }} /> : <TrophyOutlined style={{ color: '#faad14' }} />}
+        icon={attempt.score >= (quiz.passingScore || 70) ? <TrophyOutlined style={{ color: theme.colors.status.success }} /> : <TrophyOutlined style={{ color: theme.colors.status.warning }} />}
         status={attempt.score >= (quiz.passingScore || 70) ? "success" : "warning"}
         title={`Quiz ${attempt.score >= (quiz.passingScore || 70) ? 'Completed Successfully!' : 'Completed'}`}
-        subTitle={`You scored ${attempt.score.toFixed(1)}%`}
+        subTitle={
+          <div>
+            <div style={{ fontSize: 18, marginBottom: 8 }}>
+              You scored <strong style={{ color: attempt.score >= (quiz.passingScore || 70) ? theme.colors.status.success : theme.colors.status.warning }}>
+                {attempt.score.toFixed(1)}%
+              </strong>
+            </div>
+            <div style={{ fontSize: 14, color: theme.colors.text.secondary }}>
+              {attempt.score >= (quiz.passingScore || 70)
+                ? `🎉 Congratulations! You passed the quiz with flying colors!`
+                : `Keep practicing! You need ${(quiz.passingScore || 70) - attempt.score.toFixed(1)}% more to pass.`
+              }
+            </div>
+          </div>
+        }
       >
         <div style={{ marginTop: 40 }}>
           <Row gutter={[32, 32]}>
             <Col span={8}>
               <Statistic
-                title="Correct Answers"
+                title={<Text style={{ color: 'black', fontSize: '18px' }}>Correct Answers</Text>}
                 value={attempt.correctAnswers}
                 suffix={`/ ${attempt.totalQuestions}`}
-                valueStyle={{ color: '#52c41a' }}
+                valueStyle={{ color: theme.colors.status.success }}
               />
             </Col>
             <Col span={8}>
               <Statistic
-                title="Time Taken"
+                title={<Text style={{ color: 'black', fontSize: '18px' }}>Time Taken</Text>}
                 value={formatTime(attempt.timeTaken)}
                 suffix="minutes"
               />
             </Col>
             <Col span={8}>
               <Statistic
-                title="Score"
+                title={<Text style={{ color: 'black', fontSize: '18px' }}>Score</Text>}
                 value={attempt.score.toFixed(1)}
                 suffix="%"
-                valueStyle={{ color: attempt.score >= (quiz.passingScore || 70) ? '#52c41a' : '#faad14' }}
+                valueStyle={{ color: attempt.score >= (quiz.passingScore || 70) ? theme.colors.status.success : theme.colors.status.warning }}
               />
             </Col>
           </Row>
-
           <Divider />
-
           <div style={{ marginTop: 24 }}>
             <Title level={4}>Question Analysis</Title>
             <Timeline style={{ marginTop: 24 }}>
               {quiz.questions.map((question, index) => {
                 const userAnswer = attempt.answers[index];
-                const isCorrect = userAnswer === question.answer;
-                
+                const correctAnswer = question.correctAnswer || question.answer;
+                const isCorrect = userAnswer === correctAnswer;
                 return (
                   <Timeline.Item
                     key={index}
@@ -145,7 +171,7 @@ export default function QuizResults() {
                     <Card
                       style={{
                         border: '1px solid',
-                        borderColor: isCorrect ? '#b7eb8f' : '#ffccc7',
+                        borderColor: isCorrect ? 'rgba(16, 185, 129, 0.3)' : 'rgba(239, 68, 68, 0.3)',
                         borderRadius: 8
                       }}
                     >
@@ -154,28 +180,26 @@ export default function QuizResults() {
                           <Text strong style={{ fontSize: 16 }}>Question {index + 1}:</Text>
                           <div style={{ marginTop: 8 }}>{question.question}</div>
                         </div>
-
                         <div>
                           <Text strong>Your Answer:</Text>
-                          <div
-                            style={{
-                              marginTop: 8,
-                              padding: '8px 12px',
-                              background: isCorrect ? '#f6ffed' : '#fff2f0',
-                              border: '1px solid',
-                              borderColor: isCorrect ? '#b7eb8f' : '#ffccc7',
-                              borderRadius: 4
-                            }}
-                          >
+                      <div
+                        style={{
+                          marginTop: 8,
+                          padding: '8px 12px',
+                          background: isCorrect ? 'rgba(16, 185, 129, 0.1)' : 'rgba(239, 68, 68, 0.1)',
+                          border: '1px solid',
+                          borderColor: isCorrect ? 'rgba(16, 185, 129, 0.3)' : 'rgba(239, 68, 68, 0.3)',
+                          borderRadius: 4
+                        }}
+                      >
                             {question.options[userAnswer]}
                             {isCorrect ? (
-                              <CheckCircleOutlined style={{ color: '#52c41a', marginLeft: 8 }} />
+                              <CheckCircleOutlined style={{ color: theme.colors.status.success, marginLeft: 8 }} />
                             ) : (
-                              <CloseCircleOutlined style={{ color: '#ff4d4f', marginLeft: 8 }} />
+                              <CloseCircleOutlined style={{ color: theme.colors.status.error, marginLeft: 8 }} />
                             )}
                           </div>
                         </div>
-
                         {!isCorrect && (
                           <div>
                             <Text strong>Correct Answer:</Text>
@@ -183,17 +207,16 @@ export default function QuizResults() {
                               style={{
                                 marginTop: 8,
                                 padding: '8px 12px',
-                                background: '#f6ffed',
-                                border: '1px solid #b7eb8f',
+                                background: 'rgba(16, 185, 129, 0.1)',
+                                border: '1px solid rgba(16, 185, 129, 0.3)',
                                 borderRadius: 4
                               }}
                             >
-                              {question.options[question.answer]}
-                              <CheckCircleOutlined style={{ color: '#52c41a', marginLeft: 8 }} />
+                              {question.options[correctAnswer]}
+                              <CheckCircleOutlined style={{ color: theme.colors.status.success, marginLeft: 8 }} />
                             </div>
                           </div>
                         )}
-
                         <div style={{ display: 'flex', gap: 8 }}>
                           <Tag color={isCorrect ? 'success' : 'error'}>
                             {isCorrect ? 'Correct' : 'Incorrect'}
@@ -211,4 +234,4 @@ export default function QuizResults() {
       </Result>
     </div>
   );
-} 
+}

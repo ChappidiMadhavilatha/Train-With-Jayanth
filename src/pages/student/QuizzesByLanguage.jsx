@@ -1,10 +1,12 @@
+import './QuizzesByLanguage.masonry.css';
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Card, Typography, Row, Col, Button, Empty, Spin, Modal, Tabs, Space, Badge, Tag, Tooltip, Popconfirm } from 'antd';
+import { Card, Typography, Button, Empty, Spin, Modal, Tabs, Space, Badge, Tag, Tooltip, Popconfirm } from 'antd';
+import Masonry from 'react-masonry-css';
 import { collection, query, where, getDocs, doc, getDoc } from 'firebase/firestore';
 import { db } from '../../services/firebase';
 import { LANGUAGES } from '../trainer/Quizzes';
-import { ClockCircleOutlined, QuestionCircleOutlined, CheckCircleOutlined, TrophyOutlined, HistoryOutlined, EyeOutlined, CloseCircleOutlined } from '@ant-design/icons';
+import { ClockCircleOutlined, QuestionCircleOutlined, CheckCircleOutlined, TrophyOutlined, HistoryOutlined, EyeOutlined, CloseCircleOutlined, ArrowLeftOutlined } from '@ant-design/icons';
 import { useAuth } from '../../contexts/AuthContext';
 import { message } from 'antd';
 import dayjs from 'dayjs';
@@ -70,6 +72,8 @@ export default function StudentQuizzesByLanguage() {
     const submission = quizSubmissions[quizId];
     console.log('QUIZ:', quizId, 'submission:', submission);
     const status = submission?.status;
+
+    
     console.log('QUIZ:', quizId, 'status:', status);
     if (!status) return null;
 
@@ -115,8 +119,28 @@ export default function StudentQuizzesByLanguage() {
     return <Empty description="Language not found" style={{ marginTop: 80 }} />;
   }
 
+  // Sort quizzes by level, then topic, then title
+  const levelOrder = { 'Beginner': 1, 'Intermediate': 2, 'Advanced': 3 };
+  const sortedQuizzes = [...quizzes].sort((a, b) => {
+    const levelA = levelOrder[a.level] || 99;
+    const levelB = levelOrder[b.level] || 99;
+    if (levelA !== levelB) return levelA - levelB;
+    if ((a.topic || '').toLowerCase() !== (b.topic || '').toLowerCase()) {
+      return (a.topic || '').toLowerCase().localeCompare((b.topic || '').toLowerCase());
+    }
+    return (a.title || '').toLowerCase().localeCompare((b.title || '').toLowerCase());
+  });
+
   return (
     <div style={{ maxWidth: 1400, margin: '0 auto', padding: '40px 0 0 0', minHeight: '100vh' }}>
+      <div style={{ marginBottom: 20, display: 'flex', justifyContent: 'flex-start' }}>
+        <Button icon={<ArrowLeftOutlined />} onClick={() => navigate('/student/quizzes')} style={{background: BRAND_COLOR, borderColor: BRAND_COLOR ,borderRadius: 8, fontWeight: 600 }}
+        type="primary"
+       
+        >
+          Back to Quizzes
+        </Button>
+      </div>
       {/* Header */}
       <div
         style={{
@@ -232,32 +256,38 @@ export default function StudentQuizzesByLanguage() {
           ) : quizzes.length === 0 ? (
             <Empty description={<span style={{ fontSize: 18 }}>No quizzes available for <b>{lang.name}</b> - <b>{selectedTopic}</b></span>} style={{ margin: '64px 0' }} />
           ) : (
-            <Row gutter={[32, 32]} style={{ width: '100%' }}>
-              {quizzes.map(quiz => {
+            <Masonry
+              breakpointCols={{ default: 4, 1200: 3, 900: 2, 600: 1 }}
+              className="quiz-masonry-grid"
+              columnClassName="quiz-masonry-col"
+            >
+              {sortedQuizzes.map(quiz => {
                 const submission = quizSubmissions[quiz.id];
                 const passingScore = quiz.passingScore || 70;
-                const status = submission?.status ?? (submission ? (submission.score >= passingScore ? 'passed' : 'failed') : undefined);
+                let status = undefined;
+                if (submission && typeof submission.score === 'number') {
+                  status = submission.score >= passingScore ? 'passed' : 'failed';
+                }
                 const score = submission?.score;
                 const attemptNumber = submission?.attemptNumber;
                 const lastAttempt = submission?.submittedAt ? dayjs(submission.submittedAt.toDate ? submission.submittedAt.toDate() : submission.submittedAt).format('DD MMM YYYY, HH:mm') : null;
-
                 return (
-                  <Col xs={24} sm={12} md={8} lg={6} xxl={5} key={quiz.id}>
+                  <div key={quiz.id}>
                     <Card
                       bordered={false}
                       style={{
                         borderRadius: 14,
-                        minHeight: 240,
+                        height: 250,
                         background: '#fff',
                         border: '1px solid #e6eaf0',
-                        boxShadow: '0 2px 8px rgba(0,0,0,0.03)',
-                        marginBottom: 28,
+                        boxShadow: '0 2p x 8px rgba(0,0,0,0.03)',
                         padding: 0,
-                        maxWidth: 440,
-                        width: 400,
+                        marginBottom: 18,
+                        width: '100%',
                         display: 'flex',
                         flexDirection: 'column',
-                        justifyContent: 'space-between'
+                        justifyContent: 'flex-start',
+                        overflow: 'hidden'
                       }}
                       bodyStyle={{ padding: 20, display: 'flex', flexDirection: 'column', height: '100%' }}
                     >
@@ -268,17 +298,14 @@ export default function StudentQuizzesByLanguage() {
                             fontWeight: 700,
                             fontSize: 17,
                             color: '#1a1a1a',
-                            wordBreak: 'break-word',
-                            maxHeight: 48,
+                            whiteSpace: 'nowrap',
                             overflow: 'hidden',
-                            display: '-webkit-box',
-                            WebkitLineClamp: 2,
-                            WebkitBoxOrient: 'vertical',
+                            textOverflow: 'ellipsis',
                             maxWidth: 260
                           }}>{quiz.title}</span>
                         </Tooltip>
-                        {status === 'passed' && <Tag color="green" style={{ fontSize: 12, borderRadius: 12, marginLeft: 8, padding: '2px 10px' }}><CheckCircleOutlined /> Passed</Tag>}
-                        {status === 'failed' && <Tag color="red" style={{ fontSize: 12, borderRadius: 12, marginLeft: 8, padding: '2px 10px' }}><CloseCircleOutlined /> Not Passed</Tag>}
+                        {status === 'passed' && <Tag color="green" style={{ fontSize: 12, borderRadius: 12, marginLeft: 8, padding: '2px 6px 2px 10px', minWidth: 70, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><CheckCircleOutlined /> Passed</Tag>}
+                        {status === 'failed' && <Tag color="red" style={{ fontSize: 12, borderRadius: 12, marginLeft: 8, padding: '2px 6px 2px 10px', minWidth: 70, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><CloseCircleOutlined /> Not Passed</Tag>}
                       </div>
                       {/* Subheader */}
                       <div style={{ display: 'flex', gap: 8, marginBottom: 6 }}>
@@ -287,42 +314,48 @@ export default function StudentQuizzesByLanguage() {
                       </div>
                       <div style={{ borderBottom: '1px solid #f0f0f0', margin: '8px 0' }} />
                       {/* Quiz Info */}
-                      <div style={{ display: 'flex', gap: 14, fontSize: 13, color: '#666', marginBottom: 8 }}>
-                        <span><ClockCircleOutlined style={{ marginRight: 3 }} /> 15m</span>
-                        <span><QuestionCircleOutlined style={{ marginRight: 3 }} /> {quiz.questions?.length || 0} Qs</span>
-                        {quiz.passingScore && <span><CheckCircleOutlined style={{ marginRight: 3 }} /> {quiz.passingScore}%</span>}
-                      </div>
-                      {/* Last Attempt */}
-                      {submission && (
-                        <div style={{
-                          background: status === 'passed' ? '#f6ffed' : '#fff2f0',
-                          border: '1px solid',
-                          borderColor: status === 'passed' ? '#b7eb8f' : '#ffccc7',
-                          borderRadius: 8,
-                          padding: '8px 10px',
-                          marginBottom: 8,
-                          fontSize: 12,
-                          color: '#222',
-                          display: 'grid',
-                          gridTemplateColumns: '1fr 1fr',
-                          gap: 4,
-                          alignItems: 'center'
-                        }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                            <TrophyOutlined style={{ color: status === 'passed' ? '#52c41a' : '#faad14' }} />
-                            <span style={{ fontWeight: 600 }}>{score?.toFixed(1)}%</span>
-                          </div>
-                          <div style={{ textAlign: 'right' }}>
-                            <span>Attempt #{attemptNumber}</span>
-                          </div>
-                          <div style={{}}>
-                            {lastAttempt && <span>{lastAttempt}</span>}
-                          </div>
-                          <div style={{ textAlign: 'right' }}>
-                            <Button type="link" size="small" icon={<EyeOutlined />} onClick={() => handleViewResults(quiz.id)} style={{ padding: 0, height: 'auto', fontSize: 12 }}>View</Button>
-                          </div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 13, color: '#666' }}>
+                        <div style={{ display: 'flex', gap: 8 }}>
+                          <span><ClockCircleOutlined style={{ marginRight: 3 }} /> 15m</span>
+                          <span><QuestionCircleOutlined style={{ marginRight: 3 }} /> {quiz.questions?.length || 0} Qs</span>
+                          {quiz.passingScore && <span><CheckCircleOutlined style={{ marginRight: 3 }} /> {quiz.passingScore}%</span>}
                         </div>
-                      )}
+                        {submission && (
+                          <Button type="link" size="small" icon={<EyeOutlined />} onClick={() => handleViewResults(quiz.id)} style={{ padding: 0, height: 'auto', fontSize: 12 }}>View</Button>
+                        )}
+                      </div>
+                      {/* Last Attempt Placeholder */}
+                      <div style={{ minHeight: 56 }}>
+                        {submission && (
+                          <div style={{
+                            background: status === 'passed' ? '#f6ffed' : '#fff2f0',
+                            border: '1px solid',
+                            borderColor: status === 'passed' ? '#b7eb8f' : '#ffccc7',
+                            borderRadius: 8,
+                            padding: '8px 10px',
+                            fontSize: 12,
+                            color: '#222',
+                            display: 'grid',
+                            gridTemplateColumns: '1fr 1fr',
+                            gap: 4,
+                            alignItems: 'center',
+                            height: 'auto',
+                            lineHeight: 1.2
+                          }}>
+                            <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 2 }}>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                                <TrophyOutlined style={{ color: status === 'passed' ? '#52c41a' : '#faad14' }} />
+                                <span style={{ fontWeight: 600 }}>{score?.toFixed(1)}%</span>
+                              </div>
+                              <div style={{ fontSize: 10, color: '#555' }}>Accuracy</div>
+                            </div>
+                            <div style={{ textAlign: 'right', display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 2, alignItems: 'flex-end' }}>
+                              <span>Attempt #{attemptNumber}</span>
+                              <span style={{ fontSize: 10, color: '#555' }}>{lastAttempt}</span>
+                            </div>
+                          </div>
+                        )}
+                      </div>
                       {/* Action */}
                       <Button
                         type="primary"
@@ -333,17 +366,17 @@ export default function StudentQuizzesByLanguage() {
                           borderRadius: 8,
                           background: status === 'failed' ? '#ff4d4f' : BRAND_COLOR,
                           borderColor: status === 'failed' ? '#ff4d4f' : BRAND_COLOR,
-                          marginTop: 6
+                          marginTop: 'auto',
                         }}
                         onClick={() => !submission ? navigate(`/student/take-quiz/${quiz.id}`) : navigate(`/student/take-quiz/${quiz.id}`)}
                       >
                         {submission ? 'Retake Quiz' : 'Start Quiz'}
                       </Button>
                     </Card>
-                  </Col>
+                  </div>
                 );
               })}
-            </Row>
+            </Masonry>
           )}
         </div>
       </div>

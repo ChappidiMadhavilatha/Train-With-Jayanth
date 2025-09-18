@@ -25,9 +25,9 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 
 const { Header, Sider, Content } = Layout;
 
-const BRAND_COLOR = "#0067b8";
-const SECONDARY_COLOR = "#1e3a8a";
-const HOVER_COLOR = "#f0f7ff";
+const BRAND_COLOR = '#0284c7';
+const SECONDARY_COLOR = '#0369a1';
+const HOVER_COLOR = '#0284c7';
 
 const trainerNavigation = [
   { name: "Dashboard", href: "/trainer/dashboard", icon: <HomeOutlined /> },
@@ -40,7 +40,7 @@ const trainerNavigation = [
   { name: "Students", href: "/trainer/students", icon: <UsergroupAddOutlined /> },
   { name: "Enrollments", href: "/trainer/enrollments", icon: <CheckCircleOutlined /> },
   { name: "Submissions", href: "/trainer/submissions", icon: <CheckCircleOutlined /> },
-  { name: "Video Upload", href: "/trainer/video-upload", icon: <VideoCameraOutlined /> },
+  { name: "Videos", href: "/trainer/video-upload", icon: <VideoCameraOutlined /> },
 ];
 
 const studentNavigation = [
@@ -51,6 +51,9 @@ const studentNavigation = [
   { name: "Videos", href: "/student/videos", icon: <VideoCameraOutlined /> },
   { name: "Profile", href: "/student/profile", icon: <UserOutlined /> },
 ];
+
+import trainWithJayanthLogo from '../assets/train-with-jayanth-logo.png';
+import '../styles/layout-fixes.css';
 
 const Logo = ({ collapsed, isMobile = false }) => (
   <Link to="/" style={{ textDecoration: 'none' }}>
@@ -64,42 +67,26 @@ const Logo = ({ collapsed, isMobile = false }) => (
         cursor: "pointer"
       }}
     >
-      <div
+      <img
+        src={trainWithJayanthLogo}
+        alt="Train with Jayanth Logo"
         style={{
-          width: isMobile ? 36 : 42,
-          height: isMobile ? 36 : 42,
-          background: "linear-gradient(135deg, #0067b8 0%, #1e3a8a 100%)",
-          borderRadius: isMobile ? 10 : 12,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          fontWeight: "bold",
-          color: "#fff",
-          fontSize: isMobile ? 20 : 24,
-          marginRight: collapsed ? 0 : 12,
-          boxShadow: "0 4px 12px rgba(0, 103, 184, 0.2)",
-          transition: "all 0.3s ease"
+          maxWidth: collapsed ? 60 : (isMobile ? 160 : 200),
+          maxHeight: collapsed ? 60 : (isMobile ? 160 : 200),
+          width: collapsed ? '60px' : '230px',
+          height: collapsed ? '60px' : '230px',
+          marginBottom: collapsed ? -10 : -40,
+          marginTop: collapsed ? -10 : -30,
+
+          transition: 'all 0.3s',
+          opacity: 1,
+          transform: 'scale(1)',
+          filter: 'blur(0)',
+          objectPosition: collapsed ? 'center' : 'left',
+
+          objectFit: 'contain'
         }}
-      >
-        TJ
-      </div>
-      {!collapsed && (
-        <div style={{ display: 'flex', flexDirection: 'column' }}>
-          <span className={`${isMobile ? 'fs-6' : 'fs-5'} fw-bold`} style={{ 
-            color: BRAND_COLOR, 
-            marginRight: 4,
-            letterSpacing: "0.5px"
-          }}>
-            TrainWith
-          </span>
-          <span className={`${isMobile ? 'fs-6' : 'fs-5'} fw-bold`} style={{ 
-            color: SECONDARY_COLOR,
-            letterSpacing: "0.5px"
-          }}>
-            Jayanth
-          </span>
-        </div>
-      )}
+      />
     </div>
   </Link>
 );
@@ -160,7 +147,7 @@ export default function DashboardLayout({ children }) {
               ? "/trainer/profile"
               : "/student/profile"
           }
-          style={{ textDecoration: "none" }}
+          style={{ textDecoration: "none", color: BRAND_COLOR }}
         >
           Your Profile
         </Link>
@@ -183,19 +170,19 @@ export default function DashboardLayout({ children }) {
   const renderMenuItems = () => 
     navigation.map((item) => ({
       key: item.href,
-      icon: React.cloneElement(item.icon, { 
-        style: { 
-          color: location.pathname.indexOf(item.href) === 0 ? BRAND_COLOR : "#666",
+      icon: React.cloneElement(item.icon, {
+        style: {
+          color: selectedKey === item.href ? BRAND_COLOR : '#1e293b',
           fontSize: "18px"
-        } 
+        }
       }),
       label: (
-        <Link 
-          to={item.href} 
-          style={{ 
+        <Link
+          to={item.href}
+          style={{
             textDecoration: "none",
-            color: location.pathname.indexOf(item.href) === 0 ? BRAND_COLOR : "#333",
-            fontWeight: location.pathname.indexOf(item.href) === 0 ? 600 : 500
+            color: selectedKey === item.href ? BRAND_COLOR : '#1e293b',
+            fontWeight: 500
           }}
         >
           {item.name}
@@ -206,8 +193,9 @@ export default function DashboardLayout({ children }) {
         borderRadius: "8px",
         height: "48px",
         lineHeight: "48px",
-        backgroundColor: location.pathname.indexOf(item.href) === 0 ? HOVER_COLOR : "transparent"
-      }
+      
+        transition: "all 0.3s",
+      },
     }));
   
   // Sidebar content for desktop
@@ -217,12 +205,15 @@ export default function DashboardLayout({ children }) {
       <Menu
         mode="inline"
         selectedKeys={[selectedKey]}
-        style={{ 
-          borderRight: 0, 
-          fontWeight: 500, 
-          fontSize: 15,
-          padding: "8px"
+        style={{
+          borderRight: 0,
+          fontWeight: 500,
+          fontSize: 17,
+          padding: "8px",
+          overflowY: "auto",
+          height: "calc(100vh - 250px)"
         }}
+        className="sidebar-sider"
         items={renderMenuItems()}
       />
     </>
@@ -238,7 +229,7 @@ export default function DashboardLayout({ children }) {
         collapsed={collapsed}
         onCollapse={setCollapsed}
         width="280"
-        className="d-none d-lg-block"
+        className="d-none d-lg-block sidebar-sider"
         style={{
           background: "#fff",
           boxShadow: "2px 0 8px rgba(0,0,0,0.05)",
@@ -265,15 +256,18 @@ export default function DashboardLayout({ children }) {
         maskClosable={true}
       >
         <Logo collapsed={false} />
-        <Menu
+      <Menu
           mode="inline"
           selectedKeys={[selectedKey]}
-          style={{ 
-            borderRight: 0, 
-            fontWeight: 500, 
+          style={{
+            borderRight: 0,
+            fontWeight: 500,
             fontSize: 15,
-            padding: "8px"
+            padding: "8px",
+            overflowY: "auto",
+            height: "calc(100vh - 150px)"
           }}
+          className="sidebar-drawer"
           items={renderMenuItems()}
         />
       </Drawer>
@@ -306,8 +300,8 @@ export default function DashboardLayout({ children }) {
               icon={collapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
               onClick={() => setCollapsed((prev) => !prev)}
               className="d-none d-lg-inline-flex"
-              style={{ 
-                fontSize: 20, 
+              style={{
+                fontSize: 20,
                 color: BRAND_COLOR,
                 width: 40,
                 height: 40,
@@ -323,8 +317,8 @@ export default function DashboardLayout({ children }) {
               icon={<MenuUnfoldOutlined />}
               onClick={() => setDrawerVisible(true)}
               className="d-lg-none"
-              style={{ 
-                fontSize: 20, 
+              style={{
+                fontSize: 20,
                 color: BRAND_COLOR,
                 width: 40,
                 height: 40,
@@ -358,13 +352,12 @@ export default function DashboardLayout({ children }) {
                   padding: "4px 12px",
                   borderRadius: "8px",
                   transition: "all 0.3s",
-                  backgroundColor: HOVER_COLOR
                 }}
               >
                 <Avatar
                   style={{
-                    background: "linear-gradient(135deg, #0067b8 0%, #1e3a8a 100%)",
-                    marginRight: 8,
+                    background: `linear-gradient(135deg, ${BRAND_COLOR} 0%, ${SECONDARY_COLOR} 100%)`,
+                    marginRight:8,
                     boxShadow: "0 2px 8px rgba(0, 103, 184, 0.2)"
                   }}
                   size={36}

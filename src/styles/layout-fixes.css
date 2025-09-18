@@ -1,0 +1,41 @@
+/* Hide scroll bars globally */
+* {
+  scrollbar-width: none; /* Firefox */
+}
+
+*::-webkit-scrollbar {
+  display: none; /* Chrome, Safari, Edge */
+}
+
+/* Hide scroll bar for sidebar */
+.sidebar-sider {
+  scrollbar-width: none; /* Firefox */
+}
+
+.sidebar-sider::-webkit-scrollbar {
+  display: none; /* Chrome, Safari, Edge */
+}
+
+.sidebar-drawer {
+  scrollbar-width: none; /* Firefox */
+}
+
+.sidebar-drawer::-webkit-scrollbar {
+  display: none; /* Chrome, Safari, Edge */
+}
+
+/* Remove background color on menu item hover and selection */
+.sidebar-sider .ant-menu-item:hover,
+.sidebar-sider .ant-menu-item-selected,
+.sidebar-sider .ant-menu-item-active,
+.sidebar-sider .ant-menu-inline-collapsed .ant-menu-item:hover,
+.sidebar-sider .ant-menu-inline-collapsed .ant-menu-item-selected,
+.sidebar-sider .ant-menu-inline-collapsed .ant-menu-item-active {
+  background-color: transparent !important;
+}
+
+.sidebar-drawer .ant-menu-item:hover,
+.sidebar-drawer .ant-menu-item-selected,
+.sidebar-drawer .ant-menu-item-active {
+  background-color: transparent !important;
+}

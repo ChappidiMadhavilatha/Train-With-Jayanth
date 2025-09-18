@@ -1,0 +1,13 @@
+.quiz-masonry-grid {
+  display: flex;
+  margin-left: -24px; /* gutter size offset */
+  width: auto;
+}
+.quiz-masonry-col {
+  padding-left: 24px; /* gutter size */
+  background-clip: padding-box;
+}
+.quiz-masonry-col > div {
+  margin-bottom: 0px;
+}
+ 

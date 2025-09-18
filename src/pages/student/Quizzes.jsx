@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Card, Row, Col, Typography, Spin, Badge, Button, Tooltip } from 'antd';
 import { useNavigate } from 'react-router-dom';
+import { ArrowLeftOutlined } from '@ant-design/icons';
 import { collection, query, where, getDocs } from 'firebase/firestore';
 import { db } from '../../services/firebase';
 import { LANGUAGES } from '../trainer/Quizzes';
@@ -95,6 +96,7 @@ export default function StudentQuizzes() {
                   background: '#fff',
                   border: '1.5px solid #e6eaf0',
                   marginBottom: 10,
+                
                   padding: 0,
                   maxWidth: 440,
                   display: 'flex',

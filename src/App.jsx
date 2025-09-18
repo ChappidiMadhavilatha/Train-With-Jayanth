@@ -49,6 +49,7 @@ import StudentQuizzesByLanguage from "./pages/student/QuizzesByLanguage";
 import ReviewAssignment from "./pages/student/ReviewAssignment";
 import TakeQuiz from "./pages/student/TakeQuiz";
 import QuizResults from "./pages/student/QuizResults";
+import Signup from "./pages/auth/Signup";
 
 // Protected Route component
 function ProtectedRoute({ children, allowedRoles }) {
@@ -69,7 +70,9 @@ function AppRoutes() {
   return (
     <Routes>
       {/* Public Routes */}
-      <Route path="/" element={<Login />} />
+      <Route path="/" element={<Home />} />
+      <Route path="/signup" element={<Signup />} />
+      <Route path="/home" element={<Home />} />
       <Route path="/login" element={<Login />} />
       <Route path="/syllabus" element={<Syllabus />} />
       <Route path="/unauthorized" element={<Unauthorized />} />

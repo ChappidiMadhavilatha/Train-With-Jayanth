@@ -625,17 +625,3 @@ export default function Practice() {
   );
 }
 
-<style>
-  {`
-    .hover-effect:hover {
-      transform: translateY(-1px);
-      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
-    }
-    .hover-effect:active {
-      transform: translateY(0);
-    }
-    .hover-effect:hover {
-      background: rgba(255,255,255,0.15) !important;
-    }
-  `}
-</style>

@@ -21,14 +21,16 @@ export default function QuizzesByLanguage() {
   const [createTab, setCreateTab] = useState('manual');
   const [formLoading, setFormLoading] = useState(false);
   const [quizTitle, setQuizTitle] = useState('');
+  const [quizDescription, setQuizDescription] = useState('');
   const [quizLevel, setQuizLevel] = useState('');
+  const [quizPassingScore, setQuizPassingScore] = useState(70);
   const [quizQuestions, setQuizQuestions] = useState([
     { 
       question: '', 
       questionCode: '',
       questionLanguage: 'javascript',
       options: ['', '', '', ''], 
-      answer: 0 
+      correctAnswer: 0 
     }
   ]);
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
@@ -70,14 +72,16 @@ export default function QuizzesByLanguage() {
     if (createModalOpen) {
       setCreateTab('manual');
       setQuizTitle('');
+      setQuizDescription('');
       setQuizLevel('');
-      setQuizQuestions([{ 
-        question: '', 
-        questionCode: '',
-        questionLanguage: 'javascript',
-        options: ['', '', '', ''], 
-        answer: 0 
-      }]);
+      setQuizPassingScore(70);
+        setQuizQuestions([{ 
+          question: '', 
+          questionCode: '',
+          questionLanguage: 'javascript',
+          options: ['', '', '', ''], 
+          correctAnswer: 0 
+        }]);
     }
   }, [createModalOpen]);
 
@@ -87,7 +91,9 @@ export default function QuizzesByLanguage() {
       try {
         const data = JSON.parse(e.target.result);
         setQuizTitle(data.title || '');
+        setQuizDescription(data.description || '');
         setQuizLevel(data.level || '');
+        setQuizPassingScore(data.passingScore || 70);
         const transformedQuestions = (data.questions || []).map(q => {
           const options = (q.options || []).map(opt =>
             typeof opt === 'string' ? opt : (opt.text || '')
@@ -98,7 +104,7 @@ export default function QuizzesByLanguage() {
             questionCode: q.questionCode || '',
             questionLanguage: q.questionLanguage || 'javascript',
             options,
-            answer: typeof q.answer === 'number' ? q.answer : 0
+            correctAnswer: typeof q.correctAnswer === 'number' ? q.correctAnswer : (typeof q.answer === 'number' ? q.answer : 0)
           };
         });
         setQuizQuestions(transformedQuestions.length ? transformedQuestions : [{
@@ -106,7 +112,7 @@ export default function QuizzesByLanguage() {
           questionCode: '',
           questionLanguage: 'javascript',
           options: ['', '', '', ''],
-          answer: 0
+          correctAnswer: 0
         }]);
         setCreateTab('manual');
         setEditorKey(prev => prev + 1);
@@ -121,8 +127,32 @@ export default function QuizzesByLanguage() {
   };
 
   const handleCreateQuiz = async () => {
-    if (!quizTitle.trim() || !selectedTopic || quizQuestions.some(q => !q.question.trim() || q.options.some(opt => !opt.trim()))) {
-      message.error('Please fill all fields and options.');
+    if (!quizTitle.trim()) {
+      message.error('Please enter a quiz title.');
+      return;
+    }
+    if (!selectedTopic) {
+      message.error('Please select a topic.');
+      return;
+    }
+    if (quizQuestions.length === 0) {
+      message.error('Please add at least one question.');
+      return;
+    }
+    if (quizQuestions.some(q => !q.question.trim())) {
+      message.error('Please fill in all question texts.');
+      return;
+    }
+    if (quizQuestions.some(q => q.options.some(opt => !opt.trim()))) {
+      message.error('Please fill in all option texts.');
+      return;
+    }
+    if (quizQuestions.some(q => q.options.filter(opt => opt.trim()).length < 2)) {
+      message.error('Each question must have at least 2 options.');
+      return;
+    }
+    if (quizPassingScore < 0 || quizPassingScore > 100) {
+      message.error('Passing score must be between 0 and 100.');
       return;
     }
     setFormLoading(true);
@@ -131,9 +161,11 @@ export default function QuizzesByLanguage() {
       const user = auth.currentUser;
       await addDoc(collection(db, 'quizzes'), {
         title: quizTitle,
+        description: quizDescription,
         language: lang.key,
         topic: selectedTopic,
         level: quizLevel,
+        passingScore: quizPassingScore,
         questions: quizQuestions,
         createdBy: user ? user.uid : '',
         createdAt: new Date()
@@ -164,11 +196,39 @@ export default function QuizzesByLanguage() {
 
   const handleEditQuiz = async () => {
     if (!quizToEdit) return;
+    
+    if (!quizTitle.trim()) {
+      message.error('Please enter a quiz title.');
+      return;
+    }
+    if (quizQuestions.length === 0) {
+      message.error('Please add at least one question.');
+      return;
+    }
+    if (quizQuestions.some(q => !q.question.trim())) {
+      message.error('Please fill in all question texts.');
+      return;
+    }
+    if (quizQuestions.some(q => q.options.some(opt => !opt.trim()))) {
+      message.error('Please fill in all option texts.');
+      return;
+    }
+    if (quizQuestions.some(q => q.options.filter(opt => opt.trim()).length < 2)) {
+      message.error('Each question must have at least 2 options.');
+      return;
+    }
+    if (quizPassingScore < 0 || quizPassingScore > 100) {
+      message.error('Passing score must be between 0 and 100.');
+      return;
+    }
+    
     setFormLoading(true);
     try {
       await updateDoc(doc(db, 'quizzes', quizToEdit.id), {
         title: quizTitle,
+        description: quizDescription,
         level: quizLevel,
+        passingScore: quizPassingScore,
         questions: quizQuestions
       });
       setEditModalOpen(false);
@@ -183,7 +243,9 @@ export default function QuizzesByLanguage() {
   const openEditModal = (quiz) => {
     setQuizToEdit(quiz);
     setQuizTitle(quiz.title);
+    setQuizDescription(quiz.description || '');
     setQuizLevel(quiz.level);
+    setQuizPassingScore(quiz.passingScore || 70);
     setQuizQuestions(quiz.questions);
     setEditModalOpen(true);
   };
@@ -340,12 +402,31 @@ export default function QuizzesByLanguage() {
                     onChange={e => setQuizTitle(e.target.value)}
                     placeholder="Enter quiz title"
                   />
+                  <Text strong>Description</Text>
+                  <Input.TextArea
+                    style={{ width: '100%', marginTop: 4, marginBottom: 12 }}
+                    value={quizDescription}
+                    onChange={e => setQuizDescription(e.target.value)}
+                    placeholder="Enter quiz description (optional)"
+                    rows={3}
+                  />
                   <Text strong>Level</Text>
                   <Input
                     style={{ width: '100%', marginTop: 4, marginBottom: 12 }}
                     value={quizLevel}
                     onChange={e => setQuizLevel(e.target.value)}
                     placeholder="e.g. Beginner, Intermediate, Advanced"
+                  />
+                  <Text strong>Passing Score (%)</Text>
+                  <Input
+                    type="number"
+                    min="0"
+                    max="100"
+                    style={{ width: '100%', marginTop: 4, marginBottom: 12 }}
+                    value={quizPassingScore}
+                    onChange={e => setQuizPassingScore(parseInt(e.target.value) || 70)}
+                    placeholder="70"
+                    suffix="%"
                   />
                   <Text strong>Topic</Text>
                   <Input
@@ -359,12 +440,22 @@ export default function QuizzesByLanguage() {
                   {quizQuestions.map((q, idx) => (
                     <Card
                       key={idx}
-                      style={{ marginBottom: 16, borderRadius: 12, background: '#f8fafd' }}
+                      style={{ marginBottom: 16, borderRadius: 12, background: '#f8fafd', border: '1px solid #e6f1ff' }}
                       size="small"
-                      title={`Q${idx + 1}`}
-                      extra={quizQuestions.length > 1 && (
-                        <Button type="text" icon={<DeleteOutlined />} danger onClick={() => setQuizQuestions(quizQuestions.filter((_, i) => i !== idx))} />
-                      )}
+                      title={
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                          <span>Question {idx + 1}</span>
+                          {quizQuestions.length > 1 && (
+                            <Button 
+                              type="text" 
+                              icon={<DeleteOutlined />} 
+                              danger 
+                              size="small"
+                              onClick={() => setQuizQuestions(quizQuestions.filter((_, i) => i !== idx))}
+                            />
+                          )}
+                        </div>
+                      }
                     >
                       <div style={{ marginBottom: 16 }}>
                         <Text strong>Question Text</Text>
@@ -409,13 +500,13 @@ export default function QuizzesByLanguage() {
                         </Select>
                       </div>
                       <div style={{ marginBottom: 8 }}>
-                        <Radio.Group
-                          value={q.answer}
-                          onChange={e => {
-                            const arr = [...quizQuestions];
-                            arr[idx].answer = e.target.value;
-                            setQuizQuestions(arr);
-                          }}
+                  <Radio.Group
+                    value={q.correctAnswer}
+                    onChange={e => {
+                      const arr = [...quizQuestions];
+                      arr[idx].correctAnswer = e.target.value;
+                      setQuizQuestions(arr);
+                    }}
                           style={{ width: '100%' }}
                         >
                           {q.options.map((opt, oidx) => (
@@ -562,12 +653,31 @@ export default function QuizzesByLanguage() {
               onChange={e => setQuizTitle(e.target.value)}
               placeholder="Enter quiz title"
             />
+            <Text strong>Description</Text>
+            <Input.TextArea
+              style={{ width: '100%', marginTop: 4, marginBottom: 12 }}
+              value={quizDescription}
+              onChange={e => setQuizDescription(e.target.value)}
+              placeholder="Enter quiz description (optional)"
+              rows={3}
+            />
             <Text strong>Level</Text>
             <Input
               style={{ width: '100%', marginTop: 4, marginBottom: 12 }}
               value={quizLevel}
               onChange={e => setQuizLevel(e.target.value)}
               placeholder="e.g. Beginner, Intermediate, Advanced"
+            />
+            <Text strong>Passing Score (%)</Text>
+            <Input
+              type="number"
+              min="0"
+              max="100"
+              style={{ width: '100%', marginTop: 4, marginBottom: 12 }}
+              value={quizPassingScore}
+              onChange={e => setQuizPassingScore(parseInt(e.target.value) || 70)}
+              placeholder="70"
+              suffix="%"
             />
             <Text strong>Topic</Text>
             <Input
@@ -581,12 +691,22 @@ export default function QuizzesByLanguage() {
             {quizQuestions.map((q, idx) => (
               <Card
                 key={idx}
-                style={{ marginBottom: 16, borderRadius: 12, background: '#f8fafd' }}
+                style={{ marginBottom: 16, borderRadius: 12, background: '#f8fafd', border: '1px solid #e6f1ff' }}
                 size="small"
-                title={`Q${idx + 1}`}
-                extra={quizQuestions.length > 1 && (
-                  <Button type="text" icon={<DeleteOutlined />} danger onClick={() => setQuizQuestions(quizQuestions.filter((_, i) => i !== idx))} />
-                )}
+                title={
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <span>Question {idx + 1}</span>
+                    {quizQuestions.length > 1 && (
+                      <Button 
+                        type="text" 
+                        icon={<DeleteOutlined />} 
+                        danger 
+                        size="small"
+                        onClick={() => setQuizQuestions(quizQuestions.filter((_, i) => i !== idx))}
+                      />
+                    )}
+                  </div>
+                }
               >
                 <div style={{ marginBottom: 16 }}>
                   <Text strong>Question Text</Text>
@@ -632,10 +752,10 @@ export default function QuizzesByLanguage() {
                 </div>
                 <div style={{ marginBottom: 8 }}>
                   <Radio.Group
-                    value={q.answer}
+                    value={q.correctAnswer}
                     onChange={e => {
                       const arr = [...quizQuestions];
-                      arr[idx].answer = e.target.value;
+                      arr[idx].correctAnswer = e.target.value;
                       setQuizQuestions(arr);
                     }}
                     style={{ width: '100%' }}
@@ -682,7 +802,7 @@ export default function QuizzesByLanguage() {
                 questionCode: '',
                 questionLanguage: 'javascript',
                 options: ['', '', '', ''], 
-                answer: 0 
+                correctAnswer: 0 
               }])}
               style={{ width: '100%', marginTop: 8 }}
             >
@@ -706,8 +826,16 @@ export default function QuizzesByLanguage() {
           <div style={{ marginBottom: 24 }}>
             <Text strong style={{ fontSize: 16 }}>Quiz Title</Text>
             <div style={{ marginTop: 4, marginBottom: 16, fontSize: 18 }}>{quizToView?.title}</div>
+            {quizToView?.description && (
+              <>
+                <Text strong style={{ fontSize: 16 }}>Description</Text>
+                <div style={{ marginTop: 4, marginBottom: 16 }}>{quizToView?.description}</div>
+              </>
+            )}
             <Text strong style={{ fontSize: 16 }}>Level</Text>
             <div style={{ marginTop: 4, marginBottom: 16 }}>{quizToView?.level}</div>
+            <Text strong style={{ fontSize: 16 }}>Passing Score</Text>
+            <div style={{ marginTop: 4, marginBottom: 16 }}>{quizToView?.passingScore || 70}%</div>
             <Text strong style={{ fontSize: 16 }}>Topic</Text>
             <div style={{ marginTop: 4, marginBottom: 16 }}>{quizToView?.topic}</div>
           </div>
@@ -748,13 +876,13 @@ export default function QuizzesByLanguage() {
                       style={{ 
                         marginBottom: 16,
                         padding: 12,
-                        background: oidx === q.answer ? '#e6f7ff' : '#fff',
-                        border: oidx === q.answer ? '1px solid #91d5ff' : '1px solid #f0f0f0',
+                        background: oidx === q.correctAnswer ? '#e6f7ff' : '#fff',
+                        border: oidx === q.correctAnswer ? '1px solid #91d5ff' : '1px solid #f0f0f0',
                         borderRadius: 8
                       }}
                     >
                       <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
-                        <Radio checked={oidx === q.answer} disabled style={{ marginTop: 4 }} />
+                        <Radio checked={oidx === q.correctAnswer} disabled style={{ marginTop: 4 }} />
                         <div style={{ flex: 1 }}>
                           <div>{opt}</div>
                         </div>

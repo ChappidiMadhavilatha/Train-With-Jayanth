@@ -3,7 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { db } from '../../services/firebase';
 import { doc, getDoc, collection, query, where, getDocs, addDoc, serverTimestamp } from 'firebase/firestore';
 import { Card, Typography, Tag, Button, Space, Row, Col, Tabs, Modal, Form, Input, Spin, Empty } from 'antd';
-import { ClockCircleOutlined, TeamOutlined, BookOutlined, CheckCircleOutlined, RightOutlined, CalendarOutlined } from '@ant-design/icons';
+import { ClockCircleOutlined, TeamOutlined, BookOutlined, CheckCircleOutlined, RightOutlined, CalendarOutlined, ArrowLeftOutlined } from '@ant-design/icons';
 import { useAuth } from '../../contexts/AuthContext';
 import toast from 'react-hot-toast';
 
@@ -82,6 +82,9 @@ export default function StudentCourseDetails() {
 
   return (
     <div className="container py-4">
+      <Button icon={<ArrowLeftOutlined />} onClick={() => navigate('/student/courses')} style={{ marginBottom: 16 }}>
+        Back to Courses
+      </Button>
       <Card bordered={false} style={{ borderRadius: 16, boxShadow: '0 2px 8px #f0f1f2' }}>
         <div style={{
           height: 140,
@@ -110,7 +113,7 @@ export default function StudentCourseDetails() {
             <Button type="primary" onClick={handleEnroll}>Enroll in this Course</Button>
           )}
           {enrollment && enrollment.status === 'active' && (
-            <Button type="primary" icon={<RightOutlined />}>Continue Learning</Button>
+            <Button type="primary" icon={<RightOutlined />} onClick={() => navigate('/student/videos')}>Continue Learning</Button>
           )}
         </div>
         <Tabs defaultActiveKey="overview" style={{ marginTop: 24 }}>

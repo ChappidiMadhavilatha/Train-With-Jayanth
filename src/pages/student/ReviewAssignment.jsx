@@ -65,11 +65,11 @@ export default function ReviewAssignment() {
   return (
     <div style={{ padding: '24px' }}>
       <Card>
-        <Space direction="vertical" size="large" style={{ width: '100%' }}>
-          <div style={{ 
-            display: 'flex', 
-            justifyContent: 'space-between', 
-            alignItems: 'center' 
+        <Space direction="vertical" size="middle" style={{ width: '100%' }}>
+          <div style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center'
           }}>
             <Space>
               <Button
@@ -134,11 +134,11 @@ export default function ReviewAssignment() {
 
           {submission.status === 'reviewed' && (
             <Card title="Trainer's Feedback">
-              <Space direction="vertical" size="large" style={{ width: '100%' }}>
+              <Space direction="vertical" size="middle" style={{ width: '100%' }}>
                 <div>
                   <Text strong>Rating:</Text>
-                  <Rate 
-                    value={submission.rating} 
+                  <Rate
+                    value={submission.rating}
                     disabled
                     style={{ marginLeft: 16 }}
                   />
