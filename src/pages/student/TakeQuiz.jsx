@@ -393,6 +393,20 @@ export default function TakeQuiz() {
 
   return (
     <div>
+      {/* Back to Levels Button at the top */}
+      {quiz && (
+        <div style={{ marginBottom: 16 }}>
+          <Button
+            type="primary"
+            icon={<ArrowLeftOutlined />}
+            onClick={() => navigate(`/student/quizzes/${quiz.language}`)}
+            style={{ background: '#0067b8', borderColor: '#0067b8' }}
+          >
+            Back to Levels
+          </Button>
+        </div>
+      )}
+
       <Card
         style={{
           borderRadius: 12,
@@ -405,15 +419,6 @@ export default function TakeQuiz() {
         <div style={{ marginBottom: 10 }}>
           <Space direction="vertical" size="middle" style={{ width: '100%' }}>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-              {quiz && (
-                <Button
-                  icon={<ArrowLeftOutlined />}
-                  onClick={() => navigate(`/student/quizzes/${quiz.language}`)}
-                  style={{ alignSelf: 'flex-start' }}
-                >
-                  Back to Levels
-                </Button>
-              )}
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                 <div style={{ flex: 1 }}>
                   <Title level={3} style={{ margin: 0, color: BRAND_COLOR }}>

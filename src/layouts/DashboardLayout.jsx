@@ -181,7 +181,7 @@ export default function DashboardLayout({ children }) {
           to={item.href}
           style={{
             textDecoration: "none",
-            color: selectedKey === item.href ? BRAND_COLOR : '#1e293b',
+            color: collapsed ? 'white' : (selectedKey === item.href ? BRAND_COLOR : '#1e293b'),
             fontWeight: 500
           }}
         >
